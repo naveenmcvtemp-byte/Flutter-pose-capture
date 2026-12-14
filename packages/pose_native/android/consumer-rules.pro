@@ -1,0 +1,11 @@
+# MediaPipe uses JNI and protobuf reflection: keep its classes intact in release (R8) builds.
+-keep class com.google.mediapipe.** { *; }
+-keep class com.google.protobuf.** { *; }
+-dontwarn com.google.mediapipe.**
+-dontwarn com.google.protobuf.**
+-dontwarn com.google.auto.value.**
+-dontwarn javax.annotation.**
+-dontwarn javax.lang.model.**
+-dontwarn org.checkerframework.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn com.google.ai.edge.**
