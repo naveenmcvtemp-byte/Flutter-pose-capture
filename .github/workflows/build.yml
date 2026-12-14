@@ -48,6 +48,9 @@ jobs:
           # MediaPipe Tasks Vision 1.3.0 needs Android 9 (API 28).
           sed -i -E 's/minSdk = flutter\.minSdkVersion/minSdk = 28/' android/app/build.gradle.kts
           grep -q 'minSdk = 28' android/app/build.gradle.kts || { echo "::error::minSdk patch failed"; cat android/app/build.gradle.kts; exit 1; }
+          # permission_handler_android needs compileSdk 37 (only affects building, not which phones are supported).
+          sed -i -E 's/compileSdk = flutter\.compileSdkVersion/compileSdk = 37/' android/app/build.gradle.kts
+          grep -q 'compileSdk = 37' android/app/build.gradle.kts || { echo "::error::compileSdk patch failed"; exit 1; }
           sed -i 's/android:label="pose_capture"/android:label="Pose Capture"/' android/app/src/main/AndroidManifest.xml
           cat android/app/build.gradle.kts
       - name: Download AI models
@@ -63,9 +66,12 @@ jobs:
       - name: Build APK
         # Retries: Maven Central sometimes answers "429 Too Many Requests" to shared CI machines.
         run: |
+          set -o pipefail
           for attempt in 1 2 3; do
-            if bash .github/scripts/run_and_report.sh flutter build apk --release; then exit 0; fi
-            echo "Build attempt $attempt failed; waiting before retrying"
+            if bash .github/scripts/run_and_report.sh flutter build apk --release 2>&1 | tee build.log; then exit 0; fi
+            # Retry only network problems; real build errors fail straight away.
+            if ! grep -qE "Too Many Requests|Could not GET|Could not HEAD|downloading artifacts from the network" build.log; then exit 1; fi
+            echo "Network error on attempt $attempt; waiting before retrying"
             sleep $((attempt * 60))
           done
           exit 1
