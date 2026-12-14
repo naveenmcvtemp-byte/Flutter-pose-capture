@@ -130,6 +130,7 @@ class CameraPipeline(
                 preview = newPreview
                 surfaceProvider?.let { newPreview.setSurfaceProvider(it) }
                 running = true
+                Log.i(TAG, "camera started model=${cfg.model} delegate=$delegate")
                 emit(
                     mapOf(
                         "type" to "status",
@@ -191,6 +192,13 @@ class CameraPipeline(
                     "worldPoses" to worldPoses,
                 )
             )
+            if (frameNumber % 30L == 1L) {
+                Log.i(
+                    TAG,
+                    "frame=$frameNumber size=${bitmap.width}x${bitmap.height} model=${eng.modelName} " +
+                        "delegate=${eng.delegateName} people=${poses.size} inferenceMs=${"%.1f".format(inferenceMs)}",
+                )
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Frame analysis failed", e)
             emit(mapOf("type" to "status", "state" to "error", "message" to "Frame analysis failed: ${e.message}"))
