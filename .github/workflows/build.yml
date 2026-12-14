@@ -36,6 +36,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -60,7 +61,14 @@ jobs:
             https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task
           ls -la "$A"
       - name: Build APK
-        run: bash .github/scripts/run_and_report.sh flutter build apk --release
+        # Retries: Maven Central sometimes answers "429 Too Many Requests" to shared CI machines.
+        run: |
+          for attempt in 1 2 3; do
+            if bash .github/scripts/run_and_report.sh flutter build apk --release; then exit 0; fi
+            echo "Build attempt $attempt failed; waiting before retrying"
+            sleep $((attempt * 60))
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: pose-capture-android-apk
