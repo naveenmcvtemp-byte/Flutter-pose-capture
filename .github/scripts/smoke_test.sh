@@ -30,5 +30,5 @@ if [ -z "$pid" ] || [ -s crash.txt ]; then
 fi
 
 msg=$( (echo "still running, pid=$pid"
-        grep -E "camera started|frame=|delegate unavailable|Could not|failed|E flutter" logcat.txt | grep -v "^\s*at " | head -30) | encode)
+        adb logcat -d -s CameraPipeline:I PoseEngine:W flutter:E | grep -vE "^\s*(at |-----)|\tat " | grep -E "camera started|frame=|unavailable|Could not|failed|flutter" | head -30) | encode)
 echo "::notice title=App running on emulator::$msg"
