@@ -91,7 +91,8 @@ curl -s "$R/actions/runs?per_page=1"                 # id, status, conclusion, h
 curl -s "$R/actions/runs/<run_id>/jobs"              # which job/step failed + job ids
 curl -s "$R/check-runs/<job_id>/annotations"         # the error text from run_and_report.sh
 ```
-Wait for a run with a background loop (poll every 30 s until `completed`), not foreground sleeps.
+Wait for a run with a background loop (poll every **90 s** until `completed`), not foreground sleeps.
+Without a token GitHub allows only **60 API calls per hour** per IP; polling faster locks you out for up to an hour.
 If a build fails, read the annotation, fix it, push again, then tell the user what was wrong.
 If the repo is private, these calls need a token: ask the user before setting one up.
 
@@ -144,6 +145,9 @@ jobs:
           sed -i 's/android:label="pose_capture"/android:label="Pose Capture"/' android/app/src/main/AndroidManifest.xml || true
           # Android lint crashes on release builds (tool bug): skip it
           sed -i -E 's/^android \{/android {\n    lint { checkReleaseBuilds = false; abortOnError = false }/' android/app/build.gradle.kts
+          # no R8 shrinking in release: it breaks ML libraries that load classes by name
+          sed -i -E 's/^( *)signingConfig = signingConfigs\.getByName\("debug"\)/&\n\1isMinifyEnabled = false\n\1isShrinkResources = false/' android/app/build.gradle.kts
+          grep -q "isMinifyEnabled = false" android/app/build.gradle.kts || { echo "::error::Could not turn off minify"; exit 1; }
       - name: Download AI models
         run: |
           mkdir -p packages/pose_native/android/src/main/assets
@@ -182,6 +186,17 @@ exit "$code"
 
 ### Known build gotchas
 
+- **Same signing key every build**: commit a public debug keystore at `.github/signing/debug.keystore`
+  (PKCS12, password `android`, alias `androiddebugkey`; copied from the BookTextFinder project) and copy it to
+  `~/.android/debug.keystore` before `flutter build apk`. Otherwise each build has a new random key and the phone
+  refuses to install the update over the old app. Never use this key for the Play Store.
+- Working native reference on this phone (Realme): `..\..\Text_apk\BookTextFinder` (Kotlin, CameraX,
+  ML Kit text-recognition 16.0.1, **debug** APK). Compare with it when camera/OCR misbehaves.
+- **R8 breaks Google ML Kit / MediaPipe / Firebase-style libraries** (they find parts by class name):
+  the APK builds fine but every call fails on the phone with `NullPointerException ... getClass() on a null
+  object reference` and obfuscated names like `vg2.<init>`. The workflow sets `isMinifyEnabled = false` and
+  `isShrinkResources = false` in the release build type (and fails if that edit did not apply).
+- **Never swallow errors on live/streamed paths**: show the last error on screen, so a phone test reveals it.
 - **Android lint crashes** in release builds (`lintVitalAnalyzeRelease`, `NoSuchMethodError ... JavaDocParser`):
   a tool bug. The workflow turns off release lint with `lint { checkReleaseBuilds = false }`.
 - **CameraX** needs minSdk ≥ 24; **MediaPipe Tasks Vision 1.3.0 needs minSdk 28**, so the workflow sets 28.
@@ -213,7 +228,7 @@ exit "$code"
 
 | Milestone (prompt.md section 12) | Status |
 |---|---|
-| 1. Camera preview + MediaPipe Pose + single-person skeleton | code written, not yet built on GitHub or tried on a phone |
+| 1. Camera preview + MediaPipe Pose + single-person skeleton | APK builds on GitHub; waiting for phone test |
 | 2. Multi-person + persistent IDs | not started |
 | 3. RECORD/STOP, timestamps, JSONL | not started |
 | 4. Gestures, activities, timelines | not started |
