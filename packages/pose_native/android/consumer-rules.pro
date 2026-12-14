@@ -9,3 +9,7 @@
 -dontwarn org.checkerframework.**
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn com.google.ai.edge.**
+# Flogger (MediaPipe's logger) finds its caller by class name on the stack; renaming
+# breaks it ("no caller found on the stack") and crashes model loading.
+-keep class com.google.common.flogger.** { *; }
+-dontwarn com.google.common.flogger.**

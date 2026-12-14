@@ -65,7 +65,7 @@ class CameraPipeline(
             engine = null
             val created = try {
                 PoseEngine.create(context, newConfig)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Log.e(TAG, "Could not load pose model", e)
                 mainHandler.post { onDone("Could not load the ${newConfig.model} pose model: ${e.message}") }
                 return@execute
@@ -140,7 +140,7 @@ class CameraPipeline(
                     )
                 )
                 onDone(null)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Log.e(TAG, "Could not start the camera", e)
                 onDone("Could not start the camera: ${e.message}")
             }
@@ -199,7 +199,7 @@ class CameraPipeline(
                         "delegate=${eng.delegateName} people=${poses.size} inferenceMs=${"%.1f".format(inferenceMs)}",
                 )
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e(TAG, "Frame analysis failed", e)
             emit(mapOf("type" to "status", "state" to "error", "message" to "Frame analysis failed: ${e.message}"))
         } finally {

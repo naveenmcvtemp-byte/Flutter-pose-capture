@@ -67,7 +67,7 @@ class PoseEngine private constructor(
                 try {
                     val gpu = build(context, buffer, Delegate.GPU, config.maxPoses)
                     return PoseEngine(context, config, buffer, gpu, "GPU")
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     Log.w(TAG, "GPU delegate unavailable, using CPU", e)
                 }
             }
