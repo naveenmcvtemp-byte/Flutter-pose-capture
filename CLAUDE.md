@@ -228,7 +228,7 @@ exit "$code"
 
 | Milestone (prompt.md section 12) | Status |
 |---|---|
-| 1. Camera preview + MediaPipe Pose + single-person skeleton | APK builds on GitHub; waiting for phone test |
+| 1. Camera preview + MediaPipe Pose + single-person skeleton | launch crash fixed (R8 vs Flogger); opens on CI emulator; waiting for phone test |
 | 2. Multi-person + persistent IDs | not started |
 | 3. RECORD/STOP, timestamps, JSONL | not started |
 | 4. Gestures, activities, timelines | not started |
